@@ -889,11 +889,13 @@ const zee = (x: number, y: number, n: number, fill: string) => {
   return o
 }
 
-// Three z's rising from his hat and fading, one after another.
+// Three z's rising from his hat and fading, one after another. Each starts
+// partway through its loop (a negative begin), so none waits in place,
+// still and fully shown, for its turn when he falls asleep.
 function snores() {
   const ink = 'f-puff'
   return [0, 1, 2]
-    .map(i => drift(zee(23 + i, -9 - i, i === 2 ? 4 : 3, ink), 4, -7, 4.5, i * 1.5, true))
+    .map(i => drift(zee(23 + i, -9 - i, i === 2 ? 4 : 3, ink), 4, -7, 4.5, -i * 1.5, true))
     .join('')
 }
 

@@ -33,6 +33,8 @@ test('each mood draws a different corner within the length limit', async () => {
   // The zzz only while he sleeps; marks only past 70 %.
   expect(sceneSvg({ activity: 'sleeping', level: 0 }).includes('<animate attributeName="opacity" from="1" to="0" dur="4.5s"')).toBe(true)
   expect(sceneSvg({ activity: 'typing', level: 0 }).includes('dur="4.5s"')).toBe(false)
+  // No z waits for a later start: they all move from the first frame.
+  expect(/dur="4\.5s" repeatCount="indefinite" begin="\d/.test(sceneSvg({ activity: 'sleeping', level: 0 }))).toBe(false)
   expect(sceneAlt({ activity: 'typing', level: 0 }).includes('exclamation')).toBe(false)
   expect(sceneAlt({ activity: 'sleeping', level: 90 })).toContain('dozing')
   expect(sceneAlt({ activity: 'sleeping', level: 90 })).toContain('2 exclamation marks')

@@ -9,7 +9,7 @@
       "name": "rainy-christmas",
       "source": "./plugins/rainy-christmas",
       "description": "A Christmas room behind the conversation: snow outside the window, a lit tree, a fireplace, Santa, and Clawd in a Santa hat",
-      "version": "0.3.0"
+      "version": "0.3.1"
     },
     {
       "name": "usage-limits",
