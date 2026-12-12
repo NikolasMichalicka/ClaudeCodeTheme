@@ -1,0 +1,19 @@
+{
+  "name": "claude-code-theme",
+  "owner": { "name": "Nikolas Michalička" },
+  "description": "A Christmas theme for the Claude desktop app and a row with session and weekly usage limits",
+  "plugins": [
+    {
+      "name": "rainy-christmas",
+      "source": "./plugins/rainy-christmas",
+      "description": "A Christmas room behind the conversation: snow outside the window, a lit tree, a fireplace, Santa, and Clawd in a Santa hat",
+      "version": "0.2.0"
+    },
+    {
+      "name": "usage-limits",
+      "source": "./plugins/usage-limits",
+      "description": "Session and weekly usage limits above the prompt, refreshed once a minute",
+      "version": "0.3.1"
+    }
+  ]
+}

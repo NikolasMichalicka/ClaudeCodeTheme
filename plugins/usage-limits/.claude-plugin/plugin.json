@@ -1,0 +1,7 @@
+{
+  "name": "usage-limits",
+  "version": "0.3.1",
+  "description": "A row above the prompt with how much of the session (5-hour) and weekly limit is used, and when each resets",
+  "license": "MIT",
+  "types":"./types/index.d.ts"
+}
