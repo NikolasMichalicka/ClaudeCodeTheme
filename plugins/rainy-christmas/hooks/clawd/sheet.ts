@@ -23,12 +23,25 @@ type Pose = { face: E.Face; arms: E.Arms }
 const f = E.face
 const look = (dx: number, dy: number) => ({ look: { dx, dy } })
 
+// What Clawd is up to: typing while Claude works, looking up at you while a
+// question or a permission prompt waits on you, and dozing while nothing runs.
+export type Activity = 'typing' | 'waiting' | 'sleeping'
+
 // The loop, as [pose, seconds]: he types with his arms in turn, eyes on the
 // screen, blinks, and now and then glances up at you with a little smile.
-function script(): [Pose, number][] {
+function script(activity: Activity): [Pose, number][] {
   const typing = (n: number): [Pose, number][] =>
     Array.from({ length: n }, (_, i) => [{ face: f('open', 'none', look(-1, 1)), arms: i % 2 ? { front: 'out', back: 'down' } : { front: 'down', back: 'out' } }, 0.17])
   const still = (face: E.Face, secs: number): [Pose, number] => [{ face, arms: { front: 'down', back: 'down' } }, secs]
+  if (activity === 'sleeping') {
+    // Eyes shut, arms at rest; the scene adds the breathing and the zzz.
+    return [still(f('closed'), 4)]
+  }
+  if (activity === 'waiting') {
+    // Arms down, looking out at you, blinking now and then.
+    const you = f('open', 'none', look(-1, 0))
+    return [still(you, 2.4), still(f('closed'), 0.17), still(you, 1.6), still(f('open', 'smile', { ...look(-1, 0), blush: true }), 1.2), still(f('closed'), 0.17)]
+  }
   return [
     ...typing(10),
     still(f('closed'), 0.17),
@@ -87,14 +100,15 @@ function paint(pose: Pose) {
   return [...byColor].map(([c, d]) => `<path fill="${c}" d="${d.join('')}"/>`).join('')
 }
 
-let cached: Sheet | undefined
+const cached = new Map<Activity, Sheet>()
 
-export function clawdSheet(): Sheet {
-  if (cached) return cached
+export function clawdSheet(activity: Activity = 'typing'): Sheet {
+  const hit = cached.get(activity)
+  if (hit) return hit
 
   // Each pose lasts a whole number of ticks, so the frames change on the
   // scene's clock.
-  const frames = script().map(([pose, secs]) => [pose, ticks(secs)] as const)
+  const frames = script(activity).map(([pose, secs]) => [pose, ticks(secs)] as const)
   const total = frames.reduce((n, [, t]) => n + t, 0)
   const dur = (total / FPS).toFixed(4)
   // Each distinct pose is drawn once, shown in every stretch of the loop that
@@ -124,6 +138,7 @@ export function clawdSheet(): Sheet {
     const values = keys.map(([, v]) => v).join(';')
     body += `<g opacity="${i === 0 ? 1 : 0}"><animate attributeName="opacity" values="${values}" keyTimes="${times}" calcMode="discrete" dur="${dur}s" repeatCount="indefinite"/>${art}</g>`
   })
-  cached = { css, body, width: SHEET_W, height: SHEET_H }
-  return cached
+  const sheet = { css, body, width: SHEET_W, height: SHEET_H }
+  cached.set(activity, sheet)
+  return sheet
 }

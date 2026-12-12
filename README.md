@@ -4,7 +4,9 @@ Dve úpravy (mody) pre Claude Code a jeho desktopovú appku:
 
 - **rainy-christmas**: vianočná izba za konverzáciou. Za oknom sneží a preletí Santa so sobmi, svieti
   stromček s darčekmi, v krbe horí oheň, na stene visí Santa a Clawd píše na notebooku v mikulášskej
-  čiapke. Funguje v svetlom aj tmavom režime.
+  čiapke. Funguje v svetlom aj tmavom režime. Clawd píše, len keď Claude pracuje; keď čaká na teba,
+  pozerá na teba, a keď sa nič nedeje, drieme. Keď session limit prekročí 70, 80, 90 a 100 %, nad
+  hlavou mu naskočia výkričníky (žltý, oranžový, dva a tri červené).
 - **usage-limits**: lišta nad promptom, ktorá ukazuje, koľko máš minuté zo session (5-hodinového)
   a týždenného limitu a kedy sa obnovia. Aktualizuje sa raz za minútu a samotná kontrola limit nemíňa.
 

@@ -5,13 +5,35 @@
 // https://code.claude.com/docs/en/plugins/mods/interface#put-a-backdrop-behind-the-conversation
 //
 // The scene is Clawd's room on a snowy Christmas, with Clawd, the plain mascot as
-// clawdhouse draws him, typing at his desk. It's one drawing that animates on
-// its own, so it never redraws.
+// clawdhouse draws him, at his desk. The drawing animates on its own and is
+// drawn again only when Clawd's mood changes: he types while Claude works,
+// looks up at you while a prompt waits on you, and dozes while nothing runs,
+// and exclamation marks rise over his head as the session (five-hour) limit
+// passes 70, 80, 90 and 100 %.
 
+import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, ThemeSetArgs } from 'claude-code'
 
+import type { Activity } from '../types'
 import { makeColors } from './make-colors.js'
-import { SCENE_ALT, sceneSvg } from './scene'
+import { levelOf, sceneAlt, sceneSvg } from './scene'
+import type { Mood } from './scene'
+
+const activity = atom({ plugin: 'rainy-christmas', key: 'activity' } as const, 'idle' as Activity)
+const sessionPercent = atom({ plugin: 'rainy-christmas', key: 'sessionPercent' } as const, null as number | null)
+
+type RateLimit = { kind: string; percentUsed: number }
+
+async function takeLimits($: EngineInterface, limits: readonly RateLimit[]) {
+  const session = limits.find(l => l.kind === 'five_hour')
+  if (!session || !Number.isFinite(session.percentUsed)) return
+  if ((await read($, sessionPercent)) === session.percentUsed) return
+  await update($, sessionPercent, () => session.percentUsed)
+}
+
+export function moodOf(a: Activity, percent: number | null): Mood {
+  return { activity: a === 'busy' ? 'typing' : a === 'waiting' ? 'waiting' : 'sleeping', level: levelOf(percent ?? undefined) }
+}
 
 const SCENE = 'rainy-christmas'
 
@@ -55,6 +77,21 @@ export const register: Register = on => {
     const unpainted = problems.find(line => line.startsWith("Desktop won't paint"))
     if (unpainted !== undefined) $.ui.toast(`rainy-christmas: ${unpainted}`)
     if ((await $.store.get('off')) !== true) await setTheme($)
+    // The engine reads the limits off each response: what it has now, then
+    // each change through session.measure.
+    await takeLimits($, (await $.session.usage()).rateLimits)
+    return next(e)
+  })
+
+  // busy while a turn or a background agent runs, waiting while a prompt waits
+  // on the person, idle otherwise.
+  on('session.state', async ($, e, next) => {
+    if ((await read($, activity)) !== e.status) await update($, activity, () => e.status)
+    return next(e)
+  })
+
+  on('session.measure', async ($, e, next) => {
+    if (e.changed.includes('rateLimits')) await takeLimits($, e.rateLimits)
     return next(e)
   })
 
@@ -85,6 +122,8 @@ export const register: Register = on => {
     if (e.props.plugin !== $.plugin.name || e.props.scene !== SCENE) return next(e)
     if (e.surface !== 'desktop' && e.surface !== 'mobile') return next(e)
     const { Svg } = $.ui.resolve(e)
-    return Svg({ source: sceneSvg(), alt: SCENE_ALT })
+    // Reading these subscribes the drawing: a change draws it again.
+    const mood = moodOf(await read($, activity), await read($, sessionPercent))
+    return Svg({ source: sceneSvg(mood), alt: sceneAlt(mood) })
   })
 }

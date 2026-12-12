@@ -23,6 +23,7 @@
 
 import { christmasOutfit } from './clawd/christmas'
 import { clawdSheet } from './clawd/sheet'
+import type { Activity } from './clawd/sheet'
 
 // The prompt box's bottom edge sits about this far above the window's bottom,
 // and the desk's top this far.
@@ -863,33 +864,98 @@ function desk() {
   )
 }
 
-// Clawd at the desk, one dot per pixel, turned a little and typing on the
-// laptop in front of him. Its screen lights his face, and his mug steams.
-function corner() {
-  const sheet = clawdSheet()
+// What the corner shows: what Clawd is doing, and how much of the session
+// (five-hour) limit is used, rounded down to 0, 70, 80, 90 or 100.
+export type Level = 0 | 70 | 80 | 90 | 100
+export type Mood = { activity: Activity; level: Level }
+
+export function levelOf(percent: number | undefined): Level {
+  if (percent === undefined || !Number.isFinite(percent)) return 0
+  if (percent >= 100) return 100
+  if (percent >= 90) return 90
+  if (percent >= 80) return 80
+  if (percent >= 70) return 70
+  return 0
+}
+
+// A run of pixels in a fixed color, or in one of the palette's (`f-` classes).
+const p = (x: number, y: number, w: number, h: number, fill: string) =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${fill.startsWith('f-') ? `class="${fill}"` : `fill="${fill}"`}/>`
+
+// Pixel letters for his dozing: a small z (3 wide) and a big one (4 wide).
+const zee = (x: number, y: number, n: number, fill: string) => {
+  let o = p(x, y, n, 1, fill) + p(x, y + n - 1, n, 1, fill)
+  for (let i = 1; i < n - 1; i++) o += p(x + n - 1 - i, y + i, 1, 1, fill)
+  return o
+}
+
+// Three z's rising from his hat and fading, one after another.
+function snores() {
+  const ink = 'f-puff'
+  return [0, 1, 2]
+    .map(i => drift(zee(23 + i, -9 - i, i === 2 ? 4 : 3, ink), 4, -7, 4.5, i * 1.5, true))
+    .join('')
+}
+
+// A pixel exclamation mark: a bar two dots wide and a dot under it.
+const bang = (x: number, y: number, fill: string) => p(x, y, 2, 5, fill) + p(x, y + 6, 2, 2, fill)
+
+// Over his head as the session limit fills: one yellow mark at 70 %, an
+// orange one at 80 %, two red ones that pulse at 90 %, three at 100 %.
+const ALERT: Record<Exclude<Level, 0>, { n: number; fill: string; pulse: boolean }> = {
+  70: { n: 1, fill: '#E8C34A', pulse: false },
+  80: { n: 1, fill: '#EE8A34', pulse: false },
+  90: { n: 2, fill: '#E0444B', pulse: true },
+  100: { n: 3, fill: '#E0444B', pulse: true },
+}
+
+function alert(level: Level) {
+  if (level === 0) return ''
+  const { n, fill, pulse } = ALERT[level]
+  const x0 = 13 - (n * 4 - 2) / 2
+  let marks = ''
+  for (let i = 0; i < n; i++) marks += bang(x0 + i * 4, -19, fill)
+  // A small bob; at 90 % and up a slow pulse too (well under three a second).
+  const bob = `<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -1;0 0" dur="1.8s" repeatCount="indefinite"/>${marks}</g>`
+  return pulse ? `<g><animate attributeName="opacity" values="1;.45;1" dur="1.4s" repeatCount="indefinite"/>${bob}</g>` : bob
+}
+
+// Clawd at the desk, one dot per pixel, turned a little toward you. Typing,
+// the laptop's screen lights his face; asleep, it dims and he breathes slowly.
+// His mug steams either way.
+function corner(mood: Mood) {
+  const sheet = clawdSheet(mood.activity)
   const H = sheet.height
-  // A run of pixels in a fixed color, or in one of the palette's (`f-` classes).
-  const p = (x: number, y: number, w: number, h: number, fill: string) =>
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" ${fill.startsWith('f-') ? `class="${fill}"` : `fill="${fill}"`}/>`
-  const glow = `<g mask="url(#c3)" opacity=".7">${c(10.5, 7, 9, '', 'fill="#8FA8FF"')}</g>`
-  const laptop = p(5, 10, 12, 6, '#8E95A8') + p(6, 11, 10, 4, '#A3AABC') + p(10, 12, 2, 2, '#E9ECF4') + p(3, 16, 16, 1, '#5E6372')
+  const isAsleep = mood.activity === 'sleeping'
+  const glow = `<g mask="url(#c3)" opacity="${mood.activity === 'typing' ? '.7' : isAsleep ? '.18' : '.4'}">${c(10.5, 7, 9, '', 'fill="#8FA8FF"')}</g>`
+  const laptop = p(5, 10, 12, 6, '#8E95A8') + p(6, 11, 10, 4, isAsleep ? '#7E8598' : '#A3AABC') + p(10, 12, 2, 2, isAsleep ? '#9AA0B2' : '#E9ECF4') + p(3, 16, 16, 1, '#5E6372')
   const steam = [0, 1].map(i => drift(p(28 + i, H - 9, 1, 1, 'f-puff') + p(29 - i, H - 11, 1, 1, 'f-puff'), 1, -6, 2, -i, true)).join('')
   // A red mug of cocoa with a candy cane in it.
   const CANE: [number, number][] = [[32, H - 8], [32, H - 9], [32, H - 10], [32, H - 11], [31, H - 12], [30, H - 11]]
   const cane = CANE.map(([x, y], i) => p(x, y, 1, 1, i % 2 ? '#F8F2E8' : '#E0444B')).join('')
   const mug = cane + p(27, H - 7, 6, 6, '#C7353F') + p(27, H - 5, 6, 1, '#F8F2E8') + p(27, H - 3, 6, 1, '#F8F2E8') + p(27, H - 7, 6, 1, '#6B4630') + p(33, H - 5, 1, 2, '#C7353F')
+  // Him and his outfit, apart from the desk things, so he alone can breathe.
+  // The mask moves with him, so his dots stay whole.
+  const him = `<g mask="url(#c0)">${sheet.body}${christmasOutfit()}</g>`
+  const body = isAsleep ? `<g><animateTransform attributeName="transform" type="translate" values="0 0;0 .5;0 0" dur="4s" repeatCount="indefinite"/>${him}</g>` : him
+  const over = `<g mask="url(#c0)">${isAsleep ? snores() : ''}${alert(mood.level)}</g>`
   return (
     `<svg x="100%" y="100%" width="1" height="1" overflow="visible"><g class="corner" transform="translate(${-(214 + PAD)} -47) scale(6)"><g transform="translate(0 ${-H})">` +
     glow +
-    `<g mask="url(#c0)">${sheet.body}${christmasOutfit()}${laptop}${mug}${steam}</g>` +
+    body +
+    `<g mask="url(#c0)">${laptop}${mug}${steam}</g>` +
+    over +
     '</g></g></svg>'
   )
 }
 
-let SCENE: string | undefined
+// The room around Clawd never changes, so it is built once; his corner is
+// built for each mood and kept.
+let ROOM: string | undefined
+const SCENES = new Map<string, string>()
 
-export function sceneSvg(): string {
-  if (SCENE) return SCENE
+function room(): string {
+  if (ROOM) return ROOM
   let o = ''
 
   // Color first: the wall, cool light from the window, a rose glow, warmth
@@ -924,9 +990,23 @@ export function sceneSvg(): string {
   o += desk()
   o += at('0', '100%', `<g transform="translate(0 ${-DESK + 18})">${deskLeft()}</g>`)
   o += at('100%', '100%', `<g transform="translate(0 ${-DESK + 18})">${presents()}</g>`)
-  o += corner()
-  SCENE = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><style>${BASE_STYLE}</style>${defs()}${o}</svg>`
-  return SCENE
+  // defs() comes after the drawing above, which registers the dot patterns it uses.
+  ROOM = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><style>${BASE_STYLE}</style>${defs()}${o}`
+  return ROOM
 }
 
-export const SCENE_ALT = 'Clawd in a Santa hat and a scarf, typing on a laptop at his desk in a room dressed for Christmas: a lit tree with presents, a burning fireplace, a picture of Santa, and snow falling outside the window'
+export function sceneSvg(mood: Mood = { activity: 'typing', level: 0 }): string {
+  const key = `${mood.activity}|${mood.level}`
+  const hit = SCENES.get(key)
+  if (hit) return hit
+  const scene = `${room()}${corner(mood)}</svg>`
+  SCENES.set(key, scene)
+  return scene
+}
+
+export function sceneAlt(mood: Mood): string {
+  const doing =
+    mood.activity === 'typing' ? 'typing on a laptop at his desk' : mood.activity === 'waiting' ? 'at his desk, looking up from his laptop' : 'dozing at his desk beside his laptop'
+  const limit = mood.level === 0 ? '' : `, with ${ALERT[mood.level].n === 1 ? 'an exclamation mark' : `${ALERT[mood.level].n} exclamation marks`} over his head: the session limit is ${mood.level === 100 ? 'used up' : `past ${mood.level} %`}`
+  return `Clawd in a Santa hat and a scarf, ${doing}${limit}, in a room dressed for Christmas: a lit tree with presents, a burning fireplace, a picture of Santa, and snow falling outside the window`
+}
