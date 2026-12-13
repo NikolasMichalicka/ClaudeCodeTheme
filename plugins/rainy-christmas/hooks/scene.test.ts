@@ -19,6 +19,15 @@ test('the session limit maps to its alert level', async () => {
   expect(levelOf(130)).toBe(100)
 })
 
+test('the laptop is the same solid drawing in every mood', async () => {
+  const LAPTOP = '<rect x="5" y="10" width="12" height="6" fill="#9CA2B2"/><rect x="10" y="12" width="2" height="2" fill="#FFFFFF"/><rect x="3" y="16" width="16" height="1" fill="#6A6F80"/>'
+  for (const activity of ['typing', 'waiting', 'sleeping'] as const) {
+    const s = sceneSvg({ activity, level: 0 })
+    // Outside any mask, so it is drawn whole.
+    expect(s).toContain(`</g>${LAPTOP}<g mask="url(#c0)">`)
+  }
+})
+
 test('each mood draws a different corner within the length limit', async () => {
   const seen = new Set<string>()
   for (const activity of ['typing', 'waiting', 'sleeping'] as const) {

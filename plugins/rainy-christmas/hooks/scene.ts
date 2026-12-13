@@ -926,14 +926,18 @@ function alert(level: Level) {
 const HEAD_CUT = 8
 
 // Clawd at the desk, one dot per pixel, turned a little toward you. Typing,
-// the laptop's screen lights his face; asleep, it dims and his head nods slowly.
+// the laptop's screen lights his face; asleep, the light dims and his head nods slowly.
 // His mug steams either way.
 function corner(mood: Mood) {
   const sheet = clawdSheet(mood.activity)
   const H = sheet.height
   const isAsleep = mood.activity === 'sleeping'
   const glow = `<g mask="url(#c3)" opacity="${mood.activity === 'typing' ? '.7' : isAsleep ? '.18' : '.4'}">${c(10.5, 7, 9, '', 'fill="#8FA8FF"')}</g>`
-  const laptop = p(5, 10, 12, 6, '#8E95A8') + p(6, 11, 10, 4, isAsleep ? '#7E8598' : '#A3AABC') + p(10, 12, 2, 2, isAsleep ? '#9AA0B2' : '#E9ECF4') + p(3, 16, 16, 1, '#5E6372')
+  // The laptop's lid, seen from behind: one solid gray with a white square
+  // logo in its middle, and the base under it. Drawn whole, not in dots, so
+  // nothing behind it (his body, the screen's glow, the wall) shows through,
+  // and the same in every mood.
+  const laptop = p(5, 10, 12, 6, '#9CA2B2') + p(10, 12, 2, 2, '#FFFFFF') + p(3, 16, 16, 1, '#6A6F80')
   const steam = [0, 1].map(i => drift(p(28 + i, H - 9, 1, 1, 'f-puff') + p(29 - i, H - 11, 1, 1, 'f-puff'), 1, -6, 2, -i, true)).join('')
   // A red mug of cocoa with a candy cane in it.
   const CANE: [number, number][] = [[32, H - 8], [32, H - 9], [32, H - 10], [32, H - 11], [31, H - 12], [30, H - 11]]
@@ -955,7 +959,8 @@ function corner(mood: Mood) {
     `<svg x="100%" y="100%" width="1" height="1" overflow="visible"><g class="corner" transform="translate(${-(214 + PAD)} -47) scale(6)"><g transform="translate(0 ${-H})">` +
     glow +
     body +
-    `<g mask="url(#c0)">${laptop}${mug}${steam}</g>` +
+    laptop +
+    `<g mask="url(#c0)">${mug}${steam}</g>` +
     over +
     '</g></g></svg>'
   )
