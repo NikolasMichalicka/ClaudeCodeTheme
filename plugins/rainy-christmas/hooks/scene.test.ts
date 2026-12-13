@@ -21,11 +21,12 @@ test('the session limit maps to its alert level', async () => {
 
 test('the laptop is the same solid drawing in every mood', async () => {
   const r = (x: number, y: number, w: number, h: number, fill: string) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`
-  // A solid wash, so nothing shows through, then the same shapes in dots.
-  const wash = r(5, 10, 12, 6, '#868C9C') + r(10, 12, 2, 2, '#DADDE5') + r(3, 16, 16, 1, '#555A68')
-  const dots = `<g mask="url(#c0)">${r(5, 10, 12, 6, '#A7ADBC') + r(10, 12, 2, 2, '#FFFFFF') + r(3, 16, 16, 1, '#6E7384')}</g>`
+  const dots = `<g mask="url(#c0)">${r(5, 10, 12, 6, '#9CA2B2') + r(10, 12, 2, 2, '#FFFFFF') + r(3, 16, 16, 1, '#6A6F80')}</g>`
   for (const activity of ['typing', 'waiting', 'sleeping'] as const) {
-    expect(sceneSvg({ activity, level: 0 })).toContain(wash + dots)
+    const s = sceneSvg({ activity, level: 0 })
+    // Only dots, and right after him and the glow, which are cut away under it.
+    expect(s).toContain(`</g>${dots}`)
+    expect(s).toContain('<g clip-path="url(#cz-lap)"><g mask="url(#c3)"')
   }
 })
 

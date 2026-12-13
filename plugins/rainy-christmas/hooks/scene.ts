@@ -934,15 +934,13 @@ function corner(mood: Mood) {
   const isAsleep = mood.activity === 'sleeping'
   const glow = `<g mask="url(#c3)" opacity="${mood.activity === 'typing' ? '.7' : isAsleep ? '.18' : '.4'}">${c(10.5, 7, 9, '', 'fill="#8FA8FF"')}</g>`
   // The laptop's lid, seen from behind: gray with a white square logo in its
-  // middle, and the base under it, the same in every mood. Printed in dots
-  // like the rest of the room, over a flat wash of a darker shade, so it
-  // keeps the halftone look and nothing behind it shows between the dots.
-  const LID: [number, number, number, number, string, string][] = [
-    [5, 10, 12, 6, '#868C9C', '#A7ADBC'],
-    [10, 12, 2, 2, '#DADDE5', '#FFFFFF'],
-    [3, 16, 16, 1, '#555A68', '#6E7384'],
-  ]
-  const laptop = LID.map(([x, y, w, h, wash]) => p(x, y, w, h, wash)).join('') + `<g mask="url(#c0)">${LID.map(([x, y, w, h, , dot]) => p(x, y, w, h, dot)).join('')}</g>`
+  // middle, and the base under it, printed in dots like the rest of the room
+  // and the same in every mood.
+  const laptop = `<g mask="url(#c0)">${p(5, 10, 12, 6, '#9CA2B2') + p(10, 12, 2, 2, '#FFFFFF') + p(3, 16, 16, 1, '#6A6F80')}</g>`
+  // Nothing of him or the screen's glow is drawn where the laptop is: under
+  // its dots, their soft edges would show a rim of his orange and the glow's
+  // blue, so only the wall shows between the laptop's dots.
+  const besideLaptop = '<clipPath id="cz-lap"><path clip-rule="evenodd" d="M-40 -40h110v80h-110zM5 10h12v6h-12zM3 16h16v1h-16z"/></clipPath>'
   const steam = [0, 1].map(i => drift(p(28 + i, H - 9, 1, 1, 'f-puff') + p(29 - i, H - 11, 1, 1, 'f-puff'), 1, -6, 2, -i, true)).join('')
   // A red mug of cocoa with a candy cane in it.
   const CANE: [number, number][] = [[32, H - 8], [32, H - 9], [32, H - 10], [32, H - 11], [31, H - 12], [30, H - 11]]
@@ -954,16 +952,16 @@ function corner(mood: Mood) {
   // is drawn twice, cut at the scarf (row HEAD_CUT), and only the top half
   // moves. It moves a whole pixel at a time, so its dots stay on the grid.
   const body = isAsleep
-    ? `<defs><clipPath id="cz-top"><rect x="-40" y="-40" width="110" height="${40 + HEAD_CUT}"/></clipPath>` +
-      `<clipPath id="cz-low"><rect x="-40" y="${HEAD_CUT}" width="110" height="40"/></clipPath></defs>` +
+    ? `<clipPath id="cz-top"><rect x="-40" y="-40" width="110" height="${40 + HEAD_CUT}"/></clipPath>` +
+      `<clipPath id="cz-low"><rect x="-40" y="${HEAD_CUT}" width="110" height="40"/></clipPath>` +
       `<g clip-path="url(#cz-low)">${him}</g>` +
       `<g><animateTransform attributeName="transform" type="translate" values="0 0;0 1" calcMode="discrete" dur="4s" repeatCount="indefinite"/><g clip-path="url(#cz-top)">${him}</g></g>`
     : him
   const over = `<g mask="url(#c0)">${isAsleep ? snores() : ''}${alert(mood.level)}</g>`
   return (
     `<svg x="100%" y="100%" width="1" height="1" overflow="visible"><g class="corner" transform="translate(${-(214 + PAD)} -47) scale(6)"><g transform="translate(0 ${-H})">` +
-    glow +
-    body +
+    `<defs>${besideLaptop}</defs>` +
+    `<g clip-path="url(#cz-lap)">${glow}${body}</g>` +
     laptop +
     `<g mask="url(#c0)">${mug}${steam}</g>` +
     over +
