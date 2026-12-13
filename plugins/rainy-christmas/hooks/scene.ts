@@ -922,8 +922,11 @@ function alert(level: Level) {
   return pulse ? `<g><animate attributeName="opacity" values="1;.45;1" dur="1.4s" repeatCount="indefinite"/>${bob}</g>` : bob
 }
 
+// The row his scarf starts on: above it is his head, which nods while he sleeps.
+const HEAD_CUT = 8
+
 // Clawd at the desk, one dot per pixel, turned a little toward you. Typing,
-// the laptop's screen lights his face; asleep, it dims and he breathes slowly.
+// the laptop's screen lights his face; asleep, it dims and his head nods slowly.
 // His mug steams either way.
 function corner(mood: Mood) {
   const sheet = clawdSheet(mood.activity)
@@ -936,10 +939,17 @@ function corner(mood: Mood) {
   const CANE: [number, number][] = [[32, H - 8], [32, H - 9], [32, H - 10], [32, H - 11], [31, H - 12], [30, H - 11]]
   const cane = CANE.map(([x, y], i) => p(x, y, 1, 1, i % 2 ? '#F8F2E8' : '#E0444B')).join('')
   const mug = cane + p(27, H - 7, 6, 6, '#C7353F') + p(27, H - 5, 6, 1, '#F8F2E8') + p(27, H - 3, 6, 1, '#F8F2E8') + p(27, H - 7, 6, 1, '#6B4630') + p(33, H - 5, 1, 2, '#C7353F')
-  // Him and his outfit, apart from the desk things, so he alone can breathe.
-  // The mask moves with him, so his dots stay whole.
+  // Him and his outfit, apart from the desk things.
   const him = `<g mask="url(#c0)">${sheet.body}${christmasOutfit()}</g>`
-  const body = isAsleep ? `<g><animateTransform attributeName="transform" type="translate" values="0 0;0 .5;0 0" dur="4s" repeatCount="indefinite"/>${him}</g>` : him
+  // Asleep, his head and hat nod slowly while the rest of him stays put: he
+  // is drawn twice, cut at the scarf (row HEAD_CUT), and only the top half
+  // moves. It moves a whole pixel at a time, so its dots stay on the grid.
+  const body = isAsleep
+    ? `<defs><clipPath id="cz-top"><rect x="-40" y="-40" width="110" height="${40 + HEAD_CUT}"/></clipPath>` +
+      `<clipPath id="cz-low"><rect x="-40" y="${HEAD_CUT}" width="110" height="40"/></clipPath></defs>` +
+      `<g clip-path="url(#cz-low)">${him}</g>` +
+      `<g><animateTransform attributeName="transform" type="translate" values="0 0;0 1" calcMode="discrete" dur="4s" repeatCount="indefinite"/><g clip-path="url(#cz-top)">${him}</g></g>`
+    : him
   const over = `<g mask="url(#c0)">${isAsleep ? snores() : ''}${alert(mood.level)}</g>`
   return (
     `<svg x="100%" y="100%" width="1" height="1" overflow="visible"><g class="corner" transform="translate(${-(214 + PAD)} -47) scale(6)"><g transform="translate(0 ${-H})">` +
