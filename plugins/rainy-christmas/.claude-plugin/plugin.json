@@ -1,6 +1,6 @@
 {
   "name": "rainy-christmas",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "A Christmas room behind the conversation: snow outside the window, a lit tree, a fireplace, Santa, and Clawd in a Santa hat, who types while Claude works, dozes while it waits, and raises exclamation marks as the session limit fills. Based on rainy-window by Ishu Agrawal",
   "license": "MIT",
   "types": "./types/index.d.ts"
